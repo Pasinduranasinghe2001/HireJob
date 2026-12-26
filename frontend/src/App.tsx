@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import api from './services/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
@@ -31,6 +33,11 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  useEffect(() => {
+    // Wake up Render Free Tier backend as soon as the app opens
+    api.get('/settings/public', { timeout: 60000 }).catch(() => {});
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

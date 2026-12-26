@@ -15,7 +15,7 @@ async function postWithColdStartRetry<T>(url: string, body: unknown, retries = 2
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      const response = await api.post<ApiResponse<T>>(url, body, { timeout: 35000 });
+      const response = await api.post<ApiResponse<T>>(url, body, { timeout: 60000 });
       return response.data.data;
     } catch (err: any) {
       lastError = err;
@@ -24,7 +24,7 @@ async function postWithColdStartRetry<T>(url: string, body: unknown, retries = 2
       if (!isTransient || attempt === retries) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 3000));
     }
   }
   throw lastError;
@@ -56,33 +56,29 @@ export const authService = {
   },
 
   async sendForgotPasswordCode(identifier: string): Promise<OtpDispatchResult> {
-    const response = await api.post<ApiResponse<OtpDispatchResult>>('/auth/forgot-password/send', { identifier });
-    return response.data.data;
+    return postWithColdStartRetry<OtpDispatchResult>('/auth/forgot-password/send', { identifier });
   },
 
   async resetPassword(identifier: string, code: string, newPassword: string): Promise<void> {
-    await api.post('/auth/forgot-password/reset', { identifier, code, newPassword });
+    await postWithColdStartRetry<void>('/auth/forgot-password/reset', { identifier, code, newPassword });
   },
 
   async sendPreRegistrationEmailOtp(identifier: string): Promise<OtpDispatchResult> {
-    const response = await api.post<ApiResponse<OtpDispatchResult>>('/auth/register/send-email-otp', { identifier });
-    return response.data.data;
+    return postWithColdStartRetry<OtpDispatchResult>('/auth/register/send-email-otp', { identifier });
   },
 
   async verifyPreRegistrationEmailOtp(
     identifier: string,
     code: string
   ): Promise<{ email: string; verified: boolean; message: string }> {
-    const response = await api.post<ApiResponse<{ email: string; verified: boolean; message: string }>>(
+    return postWithColdStartRetry<{ email: string; verified: boolean; message: string }>(
       '/auth/register/verify-email-otp',
       { identifier, code }
     );
-    return response.data.data;
   },
 
   async sendRegistrationOtp(data: RegisterData): Promise<OtpDispatchResult> {
-    const response = await api.post<ApiResponse<OtpDispatchResult>>('/auth/register/send-otp', data);
-    return response.data.data;
+    return postWithColdStartRetry<OtpDispatchResult>('/auth/register/send-otp', data);
   },
 
   async loginWithGoogle(credential: string): Promise<AuthResponse> {
@@ -95,8 +91,7 @@ export const authService = {
   },
 
   async verifyTwoFactor(email: string, code: string): Promise<AuthResponse> {
-    const response = await api.post<ApiResponse<AuthResponse>>('/auth/verify-2fa', { email, code });
-    const authData = response.data.data;
+    const authData = await postWithColdStartRetry<AuthResponse>('/auth/verify-2fa', { email, code });
     if (authData.token) {
       localStorage.setItem('token', authData.token);
       localStorage.setItem('user', JSON.stringify(authData.user));
@@ -124,8 +119,7 @@ export const authService = {
   },
 
   async register(data: RegisterData): Promise<AuthResponse> {
-    const response = await api.post<ApiResponse<AuthResponse>>('/auth/register', data);
-    const authData = response.data.data;
+    const authData = await postWithColdStartRetry<AuthResponse>('/auth/register', data);
     if (authData.token) {
       localStorage.setItem('token', authData.token);
       localStorage.setItem('user', JSON.stringify(authData.user));

@@ -13,7 +13,10 @@ const DOMAIN_TYPOS: Record<string, string> = {
 };
 
 export function extractApiError(err: any, fallback: string): string {
-  const data = err?.response?.data;
+  if (!err?.response) {
+    return 'Server is waking up or unreachable. Please wait 15–30 seconds and try again.';
+  }
+  const data = err.response.data;
   if (data?.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
     const firstFieldMsg = Object.values(data.data).find((v) => typeof v === 'string' && v.trim());
     if (typeof firstFieldMsg === 'string') return firstFieldMsg;
